@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Vocabulary Quiz App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Kantumruy Pro', 'Noto Sans KR', sans-serif;
+            background-color: #0A0E1A;
+            color: #FFFFFF;
+        }
+        .bg-card { background-color: #161B2E; }
+        .text-primary { color: #FFC107; }
+        .bg-primary { background-color: #FFC107; }
+        .border-correct { border-color: #10B981; }
+        .bg-correct { background-color: #10B981; }
+        .border-incorrect { border-color: #EF4444; }
+        .bg-incorrect { background-color: #EF4444; }
+        .text-muted { color: #94A3B8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-4 md:p-6">
+
+    <header class="w-full max-w-2xl text-center my-4">
+        <h1 class="text-2xl md:text-3xl font-bold text-primary mb-2">KIIP Word Quiz 🇰🇷🇰🇭</h1>
+        <p class="text-xs md:text-sm text-muted">ប្រកួតប្រជែងជាមួយខ្លួនឯង | ពាក្យសព្ទសុទ្ធ និងការបកប្រែពន្យល់</p>
+    </header>
+
+    <main class="w-full max-w-2xl flex-grow flex flex-col justify-center">
+        
+        <div id="start-screen" class="bg-card p-6 md:p-8 rounded-2xl shadow-xl text-center border border-slate-800">
+            <h2 class="text-xl font-semibold mb-4">សាកល្បងសមត្ថភាពពាក្យសព្ទ KIIP</h2>
+            <p class="text-sm text-muted mb-6">វិញ្ញាសានេះមានទាំងអស់ <span id="total-words-label" class="text-primary font-bold">0</span> ពាក្យ។ ប្រព័ន្ធនឹងរើសយក ២០ 随机 មកធ្វើជា Quiz ដើម្បីងាយស្រួលរំលឹក។</p>
+            <button id="start-btn" class="bg-primary text-slate-950 font-bold px-8 py-3 rounded-xl hover:bg-amber-400 transition transform active:scale-95 w-full md:w-auto">
+                ចាប់ផ្តើម Quiz
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden bg-card p-5 md:p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col gap-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <span class="text-xs md:text-sm text-muted">សំណួរ: <span id="current-question-num" class="text-white font-bold">1</span>/<span id="total-questions-num">20</span></span>
+                <span class="text-xs md:text-sm text-muted">ពិន្ទុ: <span id="current-score" class="text-primary font-bold">0</span></span>
+            </div>
+
+            <div class="my-2">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="text-xs bg-slate-800 px-2.5 py-1 rounded-full text-slate-400">តើពាក្យនេះមានន័យដូចម្តេច?</span>
+                    <button id="tts-btn" class="text-primary hover:text-amber-400 p-1.5 rounded-lg bg-slate-800 border border-slate-700 active:scale-90 transition" title="ស្តាប់សំឡេង">
+                        🔈 អានពាក្យ
+                    </button>
+                </div>
+                <h3 id="question-text" class="text-3xl md:text-4xl font-bold tracking-wide text-white mb-2">---</h3>
+                <p id="question-translation" class="text-sm text-primary font-medium hidden">បកប្រែសំណួរ៖ តើពាក្យកូរ៉េខាងលើនេះមានន័យដូចម្តេចក្នុងភាសាខ្មែរ?</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 my-1">
+                <button id="power-hint" class="text-xs bg-slate-800 text-slate-300 py-2 px-1 rounded-xl border border-slate-700 hover:bg-slate-700 active:scale-95 transition">
+                    💡 បកប្រែសំណួរ
+                </button>
+                <button id="power-5050" class="text-xs bg-slate-800 text-slate-300 py-2 px-1 rounded-xl border border-slate-700 hover:bg-slate-700 active:scale-95 transition">
+                    ✂️ កាត់ ៥០/៥០
+                </button>
+                <button id="power-trans-options" class="text-xs bg-slate-800 text-slate-300 py-2 px-1 rounded-xl border border-slate-700 hover:bg-slate-700 active:scale-95 transition">
+                    📝 បកប្រែចម្លើយ
+                </button>
+            </div>
+
+            <div id="options-container" class="flex flex-col gap-3 my-2">
+                </div>
+
+            <div id="explanation-container" class="hidden bg-slate-900/60 p-4 rounded-xl border border-slate-700 mt-2">
+                <div id="feedback-status" class="font-bold text-base mb-1">---</div>
+                <div class="text-sm mb-2">
+                    <span class="text-muted">របៀបអាន៖ </span>
+                    <span id="word-pronunciation" class="text-amber-300 font-medium">---</span>
+                </div>
+                <div class="text-sm border-t border-slate-800 pt-2">
+                    <span class="text-muted">ការពន្យល់ពាក្យ៖ </span>
+                    <span id="word-explanation" class="text-slate-200">---</span>
+                </div>
+            </div>
+
+            <button id="next-btn" class="hidden w-full bg-primary text-slate-950 font-bold py-3 rounded-xl hover:bg-amber-400 transition mt-2">
+                បន្ទាប់ ➡️
+            </button>
+        </div>
+
+        <div id="result-screen" class="hidden bg-card p-6 md:p-8 rounded-2xl shadow-xl text-center border border-slate-800">
+            <h2 class="text-2xl font-bold text-primary mb-2">លទ្ធផលរបស់អ្នក!</h2>
+            <p class="text-sm text-muted mb-6">អ្នកបានបញ្ចប់ការសាកល្បងហើយ។</p>
+            
+            <div class="text-5xl font-extrabold my-4 text-white">
+                <span id="final-score">0</span> / <span id="final-total">20</span>
+            </div>
+            
+            <p id="result-comment" class="text-sm text-amber-400 font-medium mb-6">ព្យាយាមម្តងទៀតដើម្បីទទួលបានពិន្ទុល្អជាងនេះ!</p>
+            
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="restart-btn" class="bg-primary text-slate-950 font-bold px-6 py-3 rounded-xl hover:bg-amber-400 transition w-full sm:w-auto">
+                    ធ្វើឡើងវិញ 🔄
+                </button>
+                <button id="review-btn" class="bg-slate-800 text-white font-bold px-6 py-3 rounded-xl hover:bg-slate-700 border border-slate-700 transition w-full sm:w-auto">
+                    ឆែកមើលចម្លើយឡើងវិញ 🔍
+                </button>
+            </div>
+        </div>
+
+        <div id="review-screen" class="hidden bg-card p-5 md:p-6 rounded-2xl shadow-xl border border-slate-800 flex flex-col gap-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <h3 class="text-lg font-bold text-primary">ពិនិត្យឡើងវិញ (Review)</h3>
+                <button id="close-review-btn" class="text-xs bg-slate-800 text-slate-300 py-1 px-3 rounded-lg border border-slate-700">
+                    ទៅទំព័រលទ្ធផល
+                </button>
+            </div>
+            
+            <div id="review-list" class="max-h-[60vh] overflow-y-auto pr-1 flex flex-col gap-4">
+                </div>
+        </div>
+
+    </main>
+
+    <footer class="w-full text-center py-4 text-xs text-muted border-t border-slate-900 mt-6">
+        &copy; 2026 KIIP Self-Challenge Quiz Application. រក្សាសិទ្ធិគ្រប់យ៉ាង។
+    </footer>
+
+    <audio id="tts-audio" class="hidden"></audio>
+
+    <script>
+        // 1. Data Source: 60 Words Array
+        const vocabularyData = [
+            { id: 1, word: "부푼 꿈", pronunciation: "ភូភុន គុំ", translation: "ក្តីស្រមៃដ៏ធំធេង/ពោរពេញដោយក្តីសង្ឃឹម", explanation: "부풀다 (ប៉ោង/រីកធំ) + 꿈 (ក្តីស្រមៃ) សំដៅលើការមានបំណងប្រាថ្នាខ្ពស់សម្រាប់អនាគត។" },
+            { id: 2, word: "환경", pronunciation: "ហ្វានហ្គ្យង់", translation: "បរិស្ថាន/មជ្ឈដ្ឋានជុំវិញ", explanation: "លក្ខខណ្ឌធម្មជាតិ ឬសង្គមដែលនៅជុំវិញខ្លួនមនុស្ស។" },
+            { id: 3, word: "봄날", pronunciation: "ភុំណាល", translation: "ថ្ងៃនៃរដូវផ្ការីក", explanation: "សំដៅលើរដូវផ្ការីក ឬជានិមិត្តរូបនៃពេលវេលាដ៏ល្អត្រកាល និងមានក្តីសង្ឃឹម។" },
+            { id: 4, word: "설레다", pronunciation: "សលរេដា", translation: "ភ័យអរៗ/រំភើបញាប់ញ័រ", explanation: "អារម្មណ៍ដែលបេះដូងលោតញាប់ដោយសារតែភាពរំភើប ឬក្តីរំពឹងទុក។" },
+            { id: 5, word: "다행히", pronunciation: "ថាហែងហ៊ី", translation: "សំណាងល្អ/ជាភ័ព្វសំណាង", explanation: "ការដែលទទួលបានលទ្ធផលល្អ ឬរួចផុតពីគ្រោះថ្នាក់ដោយចៃដន្យ។" },
+            { id: 6, word: "기대감", pronunciation: "គីដេកាំ", translation: "អារម្មណ៍រំពឹងទុក/ក្តីសង្ឃឹម", explanation: "기대 (ការរំពឹងទុក) + 감 (អារម្មណ៍) គឺអារម្មណ៍ដែលរង់ចាំមើលរឿងល្អៗកើតឡើង។" },
+            { id: 7, word: "뭐든 다 할 수 있을 것 같다", pronunciation: "មួឌិន ថា ហាល ស៊ូ អ៊ីស៊ឹល កត ហ្កាត់តា", translation: "មានអារម្មណ៍ថាអាចធ្វើអ្វីក៏បានទាំងអស់", explanation: "ឃ្លាបង្ហាញពីភាពជឿជាក់លើខ្លួនឯងខ្ពស់បំផុត និងមានកម្លាំងចិត្តពេញលេញ។" },
+            { id: 8, word: "머리를 감다", pronunciation: "មោរីរើល ខាំតា", translation: "កក់សក់", explanation: "សកម្មភាពសម្អាតសក់ក្បាលដោយប្រើទឹក និងសាប៊ូ។" },
+            { id: 9, word: "외로움", pronunciation: "វេរ៉ូអ៊ុម", translation: "ភាពឯកោ/ភាពកំសត់", explanation: "អារម្មណ៍អផ្សុក និងឯកោដោយសារតែមិនមានមិត្តភក្តិ ឬបងប្អូននៅក្បែរ។" },
+            { id: 10, word: "해내다", pronunciation: "ហែនេដា", translation: "ធ្វើបានសម្រេច", explanation: "ការជម្នះការលំបាករហូតសម្រេចបាននូវការងារ ឬគោលដៅណាមួយ។" },
+            { id: 11, word: "앞만 보고 달리다", pronunciation: "អាប់ម៉ាន ភូកូ ថាល្លីដា", translation: "ប្រឹងប្រែងទៅមុខដោយមិនខ្វល់ពីអ្វីទាំងអស់", explanation: "សំដៅលើការខិតខំប្រឹងប្រែងធ្វើការងារ ឬរៀនសូត្រដោយផ្ដោតលើតែគោលដៅអនាគត។" },
+            { id: 12, word: "호기심", pronunciation: "ហូគីស៊ីម", translation: "ចង់ដឹងចង់ឃើញ", explanation: "ចិត្តដែលចង់ដឹង ចង់ឃើញ ឬចង់រៀនសូត្រអំពីអ្វីដែលថ្មីៗចម្លែកៗ។" },
+            { id: 13, word: "자신이 있다", pronunciation: "ឆាស៊ីនី អ៊ីតតា", translation: "មានការជឿជាក់លើខ្លួនឯង", explanation: "ការមានទំនុកចិត្តលើសមត្ថភាពខ្លួនឯងក្នុងការធ្វើអ្វីមួយ។" },
+            { id: 14, text: "", word: "챙겨 먹다", pronunciation: "ឆែងយ៉ូ ម៉កតា", translation: "យកចិត្តទុកដាក់បរិភោគឱ្យបានទៀងទាត់", explanation: "ការរៀបចំ ឬស្វែងរកអាហារមកទទួលទានឱ្យបានគ្រប់គ្រាន់ដើម្បីសុខភាព មិនបង្អត់កាត់។" },
+            { id: 15, word: "자신감", pronunciation: "ឆាស៊ីនកាំ", translation: "ទំនុកចិត្តលើខ្លួនឯង", explanation: "អារម្មណ៍ជឿជាក់យ៉ាងមុតមាំលើកម្លាំង ឬសមត្ថភាពរបស់ខ្លួនឯង។" },
+            { id: 16, word: "어리다", pronunciation: "អូរីដា", translation: "ក្មេង/ខ្ចី", explanation: "អាយុនៅតិច ឬមិនទាន់មានបទពិសោធន៍ច្រើនក្នុងឆាកជីវិត។" },
+            { id: 17, word: "생소함", pronunciation: "សែងសូហាំ", translation: "ភាពប្លែកភ្នែក/ភាពមិនធ្លាប់ស្គាល់", explanation: "ស្ថានភាពដែលមិនធ្លាប់ឃើញ មិនធ្លាប់ឮ ឬមិនធ្លាប់មានបទពិសោធន៍ពីមុនមក។" },
+            { id: 18, word: "향수병", pronunciation: "ហ្យាំងស៊ូប្យ៉ុង", translation: "ជំងឺនឹកផ្ទះ/នឹកស្រុកកំណើត", explanation: "អារម្មណ៍នឹកស្រុក រលឹកដល់ក្រុមគ្រួសារខ្លាំងនៅពេលទៅរស់នៅស្រុកឆ្ងាយ។" },
+            { id: 19, word: "향상되다", pronunciation: "ហ្យាំងសាំងដ្វេដា", translation: "បានរីកចម្រើន/បានអភិវឌ្ឍឡើង", explanation: "កម្រិត សមត្ថភាព ឬគុណភាពត្រូវបានកើនឡើង និងល្អប្រសើរជាងមុន។" },
+            { id: 20, word: "체험 수기", pronunciation: "ឆេហុម ស៊ូគី", translation: "អត្ថបទកំណត់ហេតុបទពិសោធន៍", explanation: "ការសរសេររៀបរាប់ពីអ្វីដែលខ្លួនបានជួបប្រទះ និងឆ្លងកាត់ដោយផ្ទាល់។" },
+            { id: 21, word: "그립다", pronunciation: "គឺរិបតា", translation: "នឹក/រលឹក", explanation: "ចង់ជួប ឬចង់ឃើញមនុស្ស ឬទីកន្លែងដែលខ្លួនធ្លាប់រស់នៅ និងស្រឡាញ់។" },
+            { id: 22, word: "수요", pronunciation: "ស៊ូយ៉ូ", translation: "តម្រូវការ (ទីផ្សារ)", explanation: "បំណងប្រាថ្នា ឬការចង់ទិញទំនិញ/សេវាកម្មពីសំណាក់អ្នកប្រើប្រាស់។" },
+            { id: 23, word: "번역자", pronunciation: "ភនយ៉កចា", translation: "អ្នកបកប្រែ (អត្ថបទ)", explanation: "បុគ្គលដែលធ្វើការផ្លាស់ប្តូរអត្ថបទពីភាសាមួយទៅជាភាសាមួយទៀត។" },
+            { id: 24, word: "여기저기 뛰어다니다", pronunciation: "យោគីជោគី ទ្វីអូដានីដា", translation: "រត់ចុះឡើងខ្វែងដៃខ្វែងជើង/មមាញឹកគ្រប់ទិសទី", explanation: "ការខិតខំធ្វើការងារយ៉ាងសកម្មដោយធ្វើដំណើរទៅកន្លែងជាច្រើនក្នុងពេលតែមួយ។" },
+            { id: 25, word: "승진", pronunciation: "ស៊ឹងជីន", translation: "ការឡើងតំណែង/ឡើងបុណ្យស័ក្តិ", explanation: "ការដែលឋានៈការងារនៅក្នុងក្រុមហ៊ុនត្រូវបានដំឡើងទៅកម្រិតខ្ពស់ជាងមុន។" },
+            { id: 26, word: "계기", pronunciation: "ខេគី", translation: "មូលហេតុចម្បង/ឱកាសជំរុញ", explanation: "បុព្វហេតុ ឬព្រឹត្តិការណ៍ដែលធ្វើឱ្យមានការប្រែប្រួល ឬចាប់ផ្តើមធ្វើអ្វីមួយ។" },
+            { id: 27, word: "신기하다", pronunciation: "ស៊ីនគីហ្កាដា", translation: "ប្លែកអស្ចារ្យ/គួរឱ្យអស្ចារ្យ", explanation: "អ្វីដែលប្លែក ថ្មី និងគួរឱ្យចាប់អារម្មណ៍ខ្លាំង ខុសពីធម្មតា។" },
+            { id: 28, word: "긍정적이다", pronunciation: "ឃឹងចង់ចូគីដា", translation: "មានគំនិតវិជ្ជមាន", explanation: "ការគិតក្នុងផ្លូវល្អ មានសង្ឃឹម និងមិនសូវខ្វល់ខ្វាយពីរឿងអាក្រក់។" },
+            { id: 29, word: "이주", pronunciation: "អ៊ីជូ", translation: "ការផ្លាស់ទីលំនៅ/ការចំណាកស្រុក", explanation: "ការចាកចេញពីកន្លែងរស់នៅចាស់ទៅតាំងទីលំនៅថ្មី (ក្នុងឬក្រៅប្រទេស)។" },
+            { id: 30, word: "답답하다", pronunciation: "ថាប់ថាប់ផាដា", translation: "ណែនទ្រូង/ថប់អារម្មណ៍/មិនទាន់ចិត្ត", explanation: "អារម្មណ៍មិនសប្បាយចិត្តដោយសារតែការងារមិនរលូន ឬមិនអាចធ្វើតាមចិត្តចង់។" },
+            { id: 31, word: "사업", pronunciation: "សាអប់", translation: "អាជីវកម្ម/មុខរបររកស៊ី", explanation: "ការវិនិយោគទុន និងកម្លាំងដើម្បីផលិតទំនិញ ឬផ្តល់សេវាកម្មក្នុងគោលបំណងរកប្រាក់ចំណេញ។" },
+            { id: 32, word: "마음을 먹다", pronunciation: "ម៉ាអ៊ឺមឹល ម៉កតា", translation: "ប្តេជ្ញាចិត្ត/សម្រេចចិត្តយ៉ាងមុតមាំ", explanation: "ការតាំងចិត្តខ្ពស់ថានឹងធ្វើអ្វីមួយឱ្យខានតែបាន។" },
+            { id: 33, word: "낯설다", pronunciation: "ណាត់ស៊លដា", translation: "ប្លែកមុខ/មិនទម្លាប់/មិនស៊ាំ", explanation: "អារម្មណ៍មិនធ្លាប់ស្គាល់ មិនធ្លាប់ឃើញ ធ្វើឱ្យមានការទើសទាល់។" },
+            { id: 34, word: "수익", pronunciation: "ស៊ូអ៊ីក", translation: "ប្រាក់ចំណូល/ផលចំណេញ", explanation: "លុយកាក់ ឬផលប្រយោជន៍ដែលទទួលបានមកវិញពីការធ្វើការងារ ឬអាជីវកម្ម។" },
+            { id: 35, word: "기초", pronunciation: "គីឆូ", translation: "មូលដ្ឋានគ្រឹះ/ថ្នាក់ដំបូង", explanation: "ចំណុចចាប់ផ្តើម ឬឫសគល់ដ៏សំខាន់បំផុតនៃចំណេះដឹង ឬសំណង់។" },
+            { id: 36, word: "적응하다", pronunciation: "ចុកអ៊ឹងហាដា", translation: "ស៊ាំនឹង/សម្របខ្លួនទៅនឹង", explanation: "ការកែប្រែទម្លាប់ ឬចិត្តគំនិតឱ្យត្រូវទៅនឹងមជ្ឈដ្ឋានជុំវិញថ្មី។" },
+            { id: 37, word: "즐기다", pronunciation: "ជឹលគីដា", translation: "រីករាយនឹង/ចូលចិត្តកម្សាន្ត", explanation: "ការធ្វើអ្វីមួយដោយចិត្តសប្បាយរីករាយ និងពេញចិត្តខ្លាំង។" },
+            { id: 38, word: "꽤", pronunciation: "ខ្វេ", translation: "គួរសមដែរ/គ្រាន់បើ", explanation: "ពាក្យបញ្ជាក់ពីកម្រិតដែលច្រើនជាងមធ្យម តែមិនទាន់ដល់ថ្នាក់បំផុត។" },
+            { id: 39, word: "주변을 돌아보다", pronunciation: "ជូប្យ៉នើល ថូរ៉ាបូដា", translation: "ងាកមើលជុំវិញខ្លួន", explanation: "អត្ថន័យធៀបគឺ ការយកចិត្តទុកដាក់ និងខ្វល់ខ្វាយពីមនុស្ស ឬស្ថានភាពដែលនៅជុំវិញខ្លួន។" },
+            { id: 40, word: "고생 끝에 낙이 오다", pronunciation: "ខូសែង គឹតថេ ណាកី អូដា", translation: "លំបាកមុនស្រណុកក្រោយ", explanation: "សុភាសិត៖ ក្រោយពេលឆ្លងកាត់ការលំបាកវេទនា ភាពរីករាយ និងជោគជ័យនឹងមកដល់។" },
+            { id: 41, word: "적성에 맞다", pronunciation: "ចុកសង់ងេ ម៉ាត់តា", translation: "ត្រូវនឹងនិស្ស័យ/ត្រូវនឹងចំណង់ចំណូលចិត្ត", explanation: "ការងារ ឬមុខវិជ្ជាដែលត្រូវនឹងសមត្ថភាពពីកំណើត និងចំណូលចិត្តរបស់ខ្លួន។" },
+            { id: 42, word: "여유", pronunciation: "យោយូ", translation: "ភាពធូរធារ/ពេលវេលាទំនេរមិនប្រញាប់ប្រញាល់", explanation: "ស្ថានភាពដែលមានធនធាន លុយកាក់ ឬពេលវេលាច្រើនសល់ មិនខ្វះខាត។" },
+            { id: 43, word: "회상", pronunciation: "ហ្វេសាំង", translation: "ការរំលឹកឡើងវិញ/ការនឹកឃើញរឿងអតីតកាល", explanation: "ការគិត ឬនឹកស្រមៃត្រឡប់ទៅរកព្រឹត្តិការណ៍ដែលបានកើតឡើងរួចហើយពីមុន។" },
+            { id: 44, word: "겁이 나다", pronunciation: "ខបប៊ី ណាដា", translation: "មានអារម្មណ៍ខ្លាច/ភ័យព្រួយ", explanation: "អារម្មណ៍តក់ស្លុត ឬខ្លាចរអាពេលជួបប្រទះអ្វីដែលគ្រោះថ្នាក់ ឬមិនច្បាស់លាស់។" },
+            { id: 45, word: "서투르다", pronunciation: "សូធូរឺដា", translation: "មិនទាន់ស្ទាត់ជំនាញ/នៅខ្ចីអំពើ", explanation: "ការធ្វើអ្វីមួយដោយមិនទាន់មានភាពប៉ិនប្រសប់ ឬមិនទាន់ចំណានដោយសារខ្វះបទពិសោធន៍។" },
+            { id: 46, word: "엊그제", pronunciation: "អត់គឺជេ", translation: "កាលពីម្សិលម្ង៉ៃ (ថ្មីៗនេះ)", explanation: "តាមន័យត្រង់គឺពីរថ្ងៃមុន ប៉ុន្តែជារឿយៗប្រើដើម្បីបញ្ជាក់ពីព្រឹត្តិការណ៍ដែលទើបតែកើតឡើងថ្មីៗដូចម្សិលមិញ។" },
+            { id: 47, word: "어쩌면", pronunciation: "អូចម្យ៉ន", translation: "ប្រហែលជា/ពេលខ្លះប្រហែល", explanation: "ពាក្យបង្ហាញពីលទ្ធភាព ឬការស្មានដែលមិនទាន់ប្រាកដប្រជា ១០០%។" },
+            { id: 48, word: "오해를 받다", pronunciation: "អូហេរើល ផាត់តា", translation: "ទទួលការយល់ច្រឡំពីអ្នកដទៃ", explanation: "ការដែលអ្នកដទៃគិតខុសមកលើទង្វើ ឬសម្តីពិតប្រាកដរបស់ខ្លួន។" },
+            { id: 49, word: "꾸준히", pronunciation: "គូជូនហ៊ី", translation: "យ៉ាងខ្ជាប់ខ្ជួន/ជាប្រចាំមិនដាច់", explanation: "ការធ្វើសកម្មភាពអ្វីមួយជាប់ជានិច្ច ឥតឈប់ឈរ និងមានភាពស្មោះត្រង់នឹងការងារនោះ។" },
+            { id: 50, word: "당연하다", pronunciation: "ថាំងយ៉ន់ហាដា", translation: "ជាធម្មតា/ជារឿងពិតណាស់/សមហេតុផល", explanation: "រឿងរ៉ាវដែលត្រូវតែជាបែបនោះ មិនមានអ្វីត្រូវសង្ស័យ ឬប្រកែកបានឡើយ។" },
+            { id: 51, word: "노하우", pronunciation: "ណូហាវ", translation: "អាថ៌កំបាំងជោគជ័យ/ចំណេះដឹងជាក់ស្តែង (Know-how)", explanation: "វិធីសាស្ត្រ ឬបទពិសោធន៍ពិសេសដែលប្រមូលផ្តុំបានពីការធ្វើការងារជាក់ស្តែង។" },
+            { id: 52, word: "고진감래", pronunciation: "ខូជីនកាំរ៉េ", translation: "លំបាកមុន ផ្អែមល្ហែមក្រោយ (고생 끝에 낙이 오다)", explanation: "ពាក្យទំនៀមចិន-កូរ៉េ (한자성어) ដែលមានន័យថាភាពលំបាកហុចផលជាភាពជោគជ័យ។" },
+            { id: 53, word: "다가서다", pronunciation: "ថាកាសរដា", translation: "ដើរចូលទៅជិត/ចូលទៅជិតស្និទ្ធ", explanation: "ការធ្វើដំណើរចូលទៅជិតទីតាំងណាមួយ ឬការបើកចិត្តចូលទៅជិតស្និទ្ធនឹងមនុស្សម្នាក់។" },
+            { id: 54, word: "편견", pronunciation: "ផ្យ៉នគ្យន់", translation: "ការរើសអើង/អគតិ/ការវាយតម្លៃមុនស្គាល់ច្បាស់", explanation: "គំនិតដែលលំអៀងទៅខាងណាមួយ ដោយមិនបានពិនិត្យហេតុផលត្រឹមត្រូវ និងយុត្តិធម៌។" },
+            { id: 55, word: "옛말", pronunciation: "យេតម៉ាល", translation: "ពាក្យបុរាណ/សុភាសិតចាស់ៗ", explanation: "ពាក្យសម្តី ឬការទូន្មានដែលដូនតាបន្សល់ទុកពីជំនាន់មុនៗ។" },
+            { id: 56, word: "상황", pronunciation: "សាំងហ្វាំង", translation: "ស្ថានភាព/កាលៈទេសៈ", explanation: "ទិដ្ឋភាព ឬស្ថានភាពជាក់ស្តែងដែលកំពុងកើតឡើងនៅពេលនោះ។" },
+            { id: 57, word: "자리를 잡다", pronunciation: "ឆារីរើល ឆាប់តា", translation: "ឈរជើងបាន/មានលំនឹងនៅក្នុងសង្គមឬការងារ", explanation: "ស្ថានភាពដែលជីវភាព មូលដ្ឋានគ្រឹះ ឬការងារបានដើរទៅមុខដោយរលូន និងមានសុវត្ថិភាព។" },
+            { id: 58, word: "지름길", pronunciation: "ឈីរឹមគីល", translation: "ផ្លូវកាត់", explanation: "ផ្លូវដែលជិតបំផុតទៅកាន់គោលដៅ ឬវិធីសាស្ត្រដែលធ្វើឱ្យសម្រេចបានជោគជ័យលឿន។" },
+            { id: 59, word: "기회를 잡다", pronunciation: "គីហ្វេរើល ឆាប់តា", translation: "ចាប់យកឱកាសល្អ", explanation: "ការមិនបណ្តោយឱ្យពេលវេលាល្អ ឬលក្ខខណ្ឌអំណោយផលកន្លងហួសទៅទទេៗ។" },
+            { id: 60, word: "초청하다", pronunciation: "ឆូឆង់ហាដា", translation: "អញ្ជើញ (ជាផ្លូវការ)", explanation: "ការសុំអញ្ជើញឱ្យភ្ញៀវ ឬបុគ្គលណាម្នាក់មកចូលរួមក្នុងកម្មវិធី ឬពិធីណាមួយ។" },
+            { id: 61, word: "제2의 고향", pronunciation: "ឆេអ៊ីអ៊េ ខូហ្យាំង", translation: "ស្រុកកំណើតទីពីរ", explanation: "ទីកន្លែងដែលខ្លួនបានផ្លាស់ទៅរស់នៅយ៉ាងយូររហូតមានអារម្មណ៍ស្រឡាញ់ និងស៊ាំដូចស្រុកបង្កើត។" }
+        ];
+
+        // 2. Quiz Configuration States
+        let quizQuestions = [];
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // Dom Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const reviewScreen = document.getElementById('review-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const reviewBtn = document.getElementById('review-btn');
+        const closeReviewBtn = document.getElementById('close-review-btn');
+        
+        const ttsBtn = document.getElementById('tts-btn');
+        const powerHint = document.getElementById('power-hint');
+        const power5050 = document.getElementById('power-5050');
+        const powerTransOptions = document.getElementById('power-trans-options');
+        
+        const questionText = document.getElementById('question-text');
+        const questionTranslation = document.getElementById('question-translation');
+        const optionsContainer = document.getElementById('options-container');
+        
+        const explanationContainer = document.getElementById('explanation-container');
+        const feedbackStatus = document.getElementById('feedback-status');
+        const wordPronunciation = document.getElementById('word-pronunciation');
+        const wordExplanation = document.getElementById('word-explanation');
+        
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const totalQuestionsNum = document.getElementById('total-questions-num');
+        const currentScore = document.getElementById('current-score');
+        const finalScore = document.getElementById('final-score');
+        const finalTotal = document.getElementById('final-total');
+        const resultComment = document.getElementById('result-comment');
+        const reviewList = document.getElementById('review-list');
+
+        document.getElementById('total-words-label').innerText = vocabularyData.length;
+
+        // 3. Application Lifecycle Logic (quizManager)
+        
+        // Start Quiz
+        startBtn.addEventListener('click', startQuiz);
+        restartBtn.addEventListener('click', startQuiz);
+        
+        function startQuiz() {
+            // Setup quiz questions: Shuffle data and take 20 items
+            const shuffled = [...vocabularyData].sort(() => 0.5 - Math.random());
+            quizQuestions = shuffled.slice(0, 20).map(q => ({
+                ...q,
+                userAnswer: null,
+                isCorrect: false,
+                options: generateOptions(q)
+            }));
+            
+            currentQuestionIdx = 0;
+            score = 0;
+            
+            // UI Toggle
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            reviewScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            totalQuestionsNum.innerText = quizQuestions.length;
+            
+            renderQuestion();
+        }
+
+        // Generate Multiple Choices (1 Correct, 3 Wrongs)
+        function generateOptions(correctItem) {
+            let options = [correctItem.translation];
+            const pool = vocabularyData.filter(item => item.translation !== correctItem.translation);
+            const shuffledPool = pool.sort(() => 0.5 - Math.random());
+            
+            for(let i=0; i<3; i++) {
+                if(shuffledPool[i]) {
+                    options.push(shuffledPool[i].translation);
+                }
+            }
+            return options.sort(() => 0.5 - Math.random());
+        }
+
+        // Render Current Question
+        function renderQuestion() {
+            hasAnswered = false;
+            const currentItem = quizQuestions[currentQuestionIdx];
+            
+            // Update Top Bar
+            currentQuestionNum.innerText = currentQuestionIdx + 1;
+            currentScore.innerText = score;
+            
+            // Set Question Information (Korean text visible first)
+            questionText.innerText = currentItem.word;
+            questionTranslation.classList.add('hidden');
+            explanationContainer.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // Reset Power-ups buttons UI
+            enablePowerUps(true);
+            
+            // Clear and Render Options Buttons
+            optionsContainer.innerHTML = '';
+            currentItem.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border border-slate-700 bg-slate-900/40 hover:bg-slate-800 transition duration-150 flex flex-col gap-1 focus:outline-none";
+                
+                // Text label Container
+                const textSpan = document.createElement('span');
+                textSpan.className = "text-sm md:text-base font-medium option-main-text";
+                textSpan.innerText = opt;
+                btn.appendChild(textSpan);
+                
+                // Hidden Khmer Translation Subtext (Activated via power-up)
+                const subItem = vocabularyData.find(v => v.translation === opt);
+                if (subItem) {
+                    const subText = document.createElement('span');
+                    subText.className = "text-xs text-muted option-sub-text hidden";
+                    subText.innerText = `(អានថា៖ ${subItem.pronunciation})`;
+                    btn.appendChild(subText);
+                }
+                
+                btn.addEventListener('click', () => checkAnswer(btn, opt));
+                optionsContainer.appendChild(btn);
+            });
+
+            // Auto Speak Korean word when opening question
+            playTTS(currentItem.word, 'ko');
+        }
+
+        // Check Selected Answer
+        function checkAnswer(selectedBtn, selectedValue) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+            
+            const currentItem = quizQuestions[currentQuestionIdx];
+            currentItem.userAnswer = selectedValue;
+            
+            // Disable Powerups
+            enablePowerUps(false);
+            
+            // Highlight Correct / Incorrect choices
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(btn => {
+                const textSpan = btn.querySelector('.option-main-text');
+                const optText = textSpan.innerText;
+                
+                // Show sub-text translations automatically after answering
+                const subText = btn.querySelector('.option-sub-text');
+                if (subText) subText.classList.remove('hidden');
+                
+                if (optText === currentItem.translation) {
+                    btn.classList.remove('border-slate-700', 'bg-slate-900/40', 'hover:bg-slate-800');
+                    btn.classList.add('border-correct', 'bg-correct/10', 'text-emerald-400');
+                }
+                
+                if (optText === selectedValue && selectedValue !== currentItem.translation) {
+                    btn.classList.remove('border-slate-700', 'bg-slate-900/40', 'hover:bg-slate-800');
+                    btn.classList.add('border-incorrect', 'bg-incorrect/10', 'text-rose-400');
+                }
+            });
+            
+            if (selectedValue === currentItem.translation) {
+                score++;
+                currentItem.isCorrect = true;
+                feedbackStatus.innerText = "✓ ត្រឹមត្រូវ (정답입니다)";
+                feedbackStatus.className = "font-bold text-emerald-400 text-base mb-1";
+            } else {
+                currentItem.isCorrect = false;
+                feedbackStatus.innerText = "✗ ខុសហើយ (틀렸습니다)";
+                feedbackStatus.className = "font-bold text-rose-400 text-base mb-1";
+            }
+            
+            // Show Translation & Detailed Explanation Section
+            questionTranslation.classList.remove('hidden');
+            wordPronunciation.innerText = currentItem.pronunciation;
+            wordExplanation.innerText = currentItem.explanation;
+            explanationContainer.classList.remove('hidden');
+            
+            // Show Next Navigation Button
+            nextBtn.classList.remove('hidden');
+            currentScore.innerText = score;
+
+            // Auto Voice Explanation Read (Cambodian translation)
+            playTTS(currentItem.translation, 'km');
+        }
+
+        // Next Button Event Handler
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIdx++;
+            if(currentQuestionIdx < quizQuestions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        });
+
+        // Show Final Summary Result Screen
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            finalScore.innerText = score;
+            finalTotal.innerText = quizQuestions.length;
+            
+            const percentage = (score / quizQuestions.length) * 100;
+            if(percentage >= 90) {
+                resultComment.innerText = "អស្ចារ្យណាស់! អ្នកពិតជាចាំពាក្យសព្ទបានល្អឥតខ្ចោះ! 🌟";
+            } else if (percentage >= 65) {
+                resultComment.innerText = "ល្អបង្គួរ! បន្តការខិតខំប្រឹងប្រែងដើម្បីពិន្ទុឆ្នើម! 👍";
+            } else {
+                resultComment.innerText = "ព្យាយាមរំលឹកឡើងវិញបន្ថែមទៀតណា! អ្នកអាចធ្វើបាន! 📚";
+            }
+        }
+
+        // 4. Game Power-ups Functionality Logic
+        function enablePowerUps(status) {
+            if(status) {
+                powerHint.disabled = false; powerHint.style.opacity = "1";
+                power5050.disabled = false; power5050.style.opacity = "1";
+                powerTransOptions.disabled = false; powerTransOptions.style.opacity = "1";
+            } else {
+                powerHint.disabled = true; powerHint.style.opacity = "0.4";
+                power5050.disabled = true; power5050.style.opacity = "0.4";
+                powerTransOptions.disabled = true; powerTransOptions.style.opacity = "0.4";
+            }
+        }
+
+        // Power-up 1: Translate Question Hint
+        powerHint.addEventListener('click', () => {
+            questionTranslation.classList.remove('hidden');
+            powerHint.disabled = true;
+            powerHint.style.opacity = "0.4";
+        });
+
+        // Power-up 2: Cut 50/50 (Remove 2 incorrect choices)
+        power5050.addEventListener('click', () => {
+            const currentItem = quizQuestions[currentQuestionIdx];
+            const buttons = optionsContainer.querySelectorAll('button');
+            let removedCount = 0;
+            
+            buttons.forEach(btn => {
+                const txt = btn.querySelector('.option-main-text').innerText;
+                if(txt !== currentItem.translation && removedCount < 2) {
+                    btn.style.visibility = 'hidden';
+                    removedCount++;
+                }
+            });
+            power5050.disabled = true;
+            power5050.style.opacity = "0.4";
+        });
+
+        // Power-up 3: Translate Options & Pronunciation Subtext Preview
+        powerTransOptions.addEventListener('click', () => {
+            const subTexts = optionsContainer.querySelectorAll('.option-sub-text');
+            subTexts.forEach(sub => sub.classList.remove('hidden'));
+            powerTransOptions.disabled = true;
+            powerTransOptions.style.opacity = "0.4";
+        });
+
+        // 5. Google Translate TTS Feature with Automatic Fallback Web Speech API
+        ttsBtn.addEventListener('click', () => {
+            const currentItem = quizQuestions[currentQuestionIdx];
+            // Play Korean pronunciation
+            playTTS(currentItem.word, 'ko');
+        });
+
+        function playTTS(text, lang) {
+            const audioEl = document.getElementById('tts-audio');
+            // Format Google TTS Source URL
+            const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(text)}`;
+            
+            audioEl.src = googleTtsUrl;
+            
+            let playPromise = audioEl.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    // Google TTS failed / Local Code file CORS restrictions / Network blocked -> Call Fallback System TTS
+                    executeWebSpeechFallback(text, lang);
+                });
+            }
+        }
+
+        function executeWebSpeechFallback(text, lang) {
+            if (!('speechSynthesis' in window)) return; // Web speech api not supported
+            
+            // Clear current speaking queue
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            if(lang === 'ko') {
+                utterance.lang = 'ko-KR';
+            } else if(lang === 'km') {
+                utterance.lang = 'km-KH';
+            }
+            
+            // Adjust smooth rate
+            utterance.rate = 0.85; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // 6. Review Panel View Engine
+        reviewBtn.addEventListener('click', () => {
+            resultScreen.classList.add('hidden');
+            reviewScreen.classList.remove('hidden');
+            
+            reviewList.innerHTML = '';
+            
+            quizQuestions.forEach((item, index) => {
+                const card = document.createElement('div');
+                const borderClass = item.isCorrect ? 'border-emerald-500/50' : 'border-rose-500/50';
+                const statusBadge = item.isCorrect ? 
+                    '<span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">ត្រឹមត្រូវ</span>' : 
+                    '<span class="text-xs bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">ខុស</span>';
+                
+                card.className = `p-4 rounded-xl border bg-slate-900/80 ${borderClass} flex flex-col gap-2`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="text-xs font-bold text-primary">សំណួរទី ${index + 1}</span>
+                        ${statusBadge}
+                    </div>
+                    <div class="text-2xl font-bold text-white mt-1">${item.word}</div>
+                    <div class="text-xs text-amber-300">អានថា៖ ${item.pronunciation}</div>
+                    <div class="text-sm mt-1 text-slate-200"><span class="text-muted">ចម្លើយពិត៖</span> ${item.translation}</div>
+                    <div class="text-xs text-slate-400"><span class="text-muted">ជ្រើសរើស៖</span> ${item.userAnswer || "មិនបានឆ្លើយ"}</div>
+                    <div class="text-xs bg-slate-950 p-2.5 rounded-lg text-slate-300 border border-slate-800 mt-1">
+                        <strong>ពន្យល់៖</strong> ${item.explanation}
+                    </div>
+                    <button class="review-voice-btn text-left text-xs text-primary/80 hover:text-primary mt-1 self-start flex items-center gap-1" data-word="${item.word}">
+                        🔈 ស្តាប់សំឡេងឡើងវិញ
+                    </button>
+                `;
+                
+                // Audio re-play inside review cards
+                card.querySelector('.review-voice-btn').addEventListener('click', (e) => {
+                    const w = e.target.getAttribute('data-word');
+                    playTTS(w, 'ko');
+                });
+
+                reviewList.appendChild(card);
+            });
+        });
+
+        closeReviewBtn.addEventListener('click', () => {
+            reviewScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+        });
+
+    </script>
+</body>
+</html>
